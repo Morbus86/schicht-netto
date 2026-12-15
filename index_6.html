@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#E9ECEA">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>Schicht-Netto-Rechner</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Spline+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{--bg:#E9ECEA;--surface:#fff;--ink:#16211D;--muted:#5C6B64;--faint:#8A968F;
+    --line:#D8DEDA;--accent:#0E7C6B;--accentSoft:#D6E9E4;--sv:#C9873E;--steuer:#9C5A5A;
+    --posBg:#E4F1EC;--fahrt:#3B6EA5;--warn:#B9742F;--warnBg:#FBF3E8;}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:'Spline Sans',system-ui,-apple-system,Roboto,sans-serif;
+    padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);}
+  .mono{font-family:'JetBrains Mono',ui-monospace,monospace}
+  input[type=number]::-webkit-outer-spin-button,input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+  input[type=number]{-moz-appearance:textfield}
+  .wrap{max-width:1000px;margin:0 auto;padding:clamp(14px,4vw,36px)}
+  h1{font-size:clamp(22px,4vw,30px);font-weight:700;margin:0;line-height:1.1}
+  h2{font-size:13px;font-weight:600;text-transform:uppercase;letter-spacing:1px;color:var(--muted);margin:0 0 12px}
+  .eyebrow{font-size:12px;letter-spacing:2px;text-transform:uppercase;color:var(--accent);font-weight:600;margin-bottom:6px}
+  .lead{font-size:14px;color:var(--muted);margin-top:8px;max-width:640px}
+  .card{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:18px}
+  .grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px}
+  .g2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  label.f{display:block;margin-bottom:12px}
+  label.f>.lab{font-size:12px;color:var(--muted);margin-bottom:5px;font-weight:500}
+  .inwrap{position:relative;display:flex;align-items:center}
+  input.num,select.sel{width:100%;padding:10px 12px;font-size:15px;color:var(--ink);background:var(--surface);
+    border:1px solid var(--line);border-radius:9px;outline:none}
+  input.num{font-family:'JetBrains Mono',monospace}
+  select.sel{font-family:'Spline Sans',sans-serif;font-size:14px}
+  input.num:focus,select.sel:focus{border-color:var(--accent)}
+  .suf{position:absolute;right:12px;font-size:12px;color:var(--faint);font-family:'JetBrains Mono',monospace}
+  .hint{font-size:11px;color:var(--faint);margin-top:4px}
+  .btn{display:inline-flex;align-items:center;gap:8px;padding:11px 16px;border-radius:10px;border:none;
+    background:var(--accent);color:#fff;font-weight:600;font-size:14px;cursor:pointer;font-family:inherit}
+  .btn.sec{background:var(--accentSoft);color:var(--accent);border:1px solid #BFDDD5}
+  .btn.ghost{background:none;color:var(--muted);border:1px dashed var(--line)}
+  .btn:disabled{opacity:.5;cursor:default}
+  .tog{display:flex;align-items:center;gap:8px;background:none;border:none;cursor:pointer;padding:0;font-family:inherit}
+  .sw{width:38px;height:22px;border-radius:11px;background:var(--line);position:relative;transition:background .15s;flex-shrink:0}
+  .sw.on{background:var(--accent)}
+  .knob{position:absolute;top:2px;left:2px;width:18px;height:18px;border-radius:9px;background:#fff;transition:left .15s;box-shadow:0 1px 2px rgba(0,0,0,.2)}
+  .sw.on .knob{left:18px}
+  .tog .tl{font-size:13px;color:var(--ink);text-align:left}
+  /* Zeilen */
+  .drow{border-top:1px solid var(--line);padding:9px 0;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+  .drow.flag{background:var(--warnBg);border-radius:8px;padding:9px 8px;border-top:1px solid #EAD6B4}
+  .drow input,.drow select{font-family:'JetBrains Mono',monospace;font-size:13px;padding:6px 7px;border:1px solid var(--line);border-radius:7px;outline:none;background:#fff;color:var(--ink)}
+  .drow input:focus,.drow select:focus{border-color:var(--accent)}
+  .di-date{width:58px}.di-typ{width:62px;font-family:'Spline Sans',sans-serif}.di-t{width:52px}.di-p{width:46px}
+  .di-loc{width:146px;font-family:'Spline Sans',sans-serif}.di-km{width:50px}
+  .di-x{margin-left:auto;background:none;border:none;color:var(--steuer);font-size:17px;cursor:pointer;padding:2px 6px}
+  .micro{font-size:9.5px;color:var(--faint);width:100%;margin:-2px 0 2px}
+  .row{display:flex;justify-content:space-between;align-items:baseline;padding:7px 0}
+  .row .l{font-size:13px;color:var(--muted)}.row .v{font-family:'JetBrains Mono',monospace;font-size:14px;font-weight:500}
+  .row.s .l{font-size:14px;color:var(--ink);font-weight:600}.row.s .v{font-size:15px;font-weight:600}
+  .sub{display:flex;justify-content:space-between;padding:3px 0}
+  .sub .l{font-size:12px;color:var(--faint)}.sub .v{font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--muted)}
+  .hero{background:var(--ink);color:#fff}
+  .hero .cap{font-size:12px;letter-spacing:1.5px;text-transform:uppercase;color:var(--accentSoft);font-weight:600}
+  .hero .big{font-family:'JetBrains Mono',monospace;font-size:clamp(34px,7vw,50px);font-weight:600;line-height:1.05;margin-top:4px;letter-spacing:-1px}
+  .hero .subtxt{font-size:13px;color:#B7C4BE;margin-top:6px;line-height:1.5}
+  .bar{display:flex;height:10px;border-radius:6px;overflow:hidden;margin-top:16px;background:#26332E}
+  .leg{display:flex;gap:14px;margin-top:10px;font-size:11px;color:#B7C4BE;flex-wrap:wrap}
+  .leg span{display:inline-flex;align-items:center;gap:5px}.dot{width:9px;height:9px;border-radius:3px;display:inline-block}
+  .foldhead{display:flex;justify-content:space-between;align-items:center;cursor:pointer}
+  .foot{font-size:11px;color:var(--faint);margin-top:20px;line-height:1.6;max-width:860px}
+  .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:#fff;
+    padding:10px 16px;border-radius:10px;font-size:13px;z-index:50;max-width:90%;box-shadow:0 4px 16px rgba(0,0,0,.25)}
+  #install{display:none}
+  @media (max-width:760px){.grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div style="margin-bottom:18px">
+    <div class="eyebrow">Schicht-Netto · BaBella-Vertrag</div>
+    <h1>Dienstplan → Netto</h1>
+    <p class="lead">Dienstplan scannen oder Schichten eintragen – die App rechnet Zuschläge (§3.3/§3b), km-Geld und Netto. Zuschläge auf Grundgehalt, bezahlte Zeit = Arb.-Zeit (Pause abgezogen). Validiert gegen Abrechnung 11/2026.</p>
+  </div>
+
+  <div class="grid">
+    <!-- LINKS -->
+    <div>
+      <section class="card">
+        <h2>Gehalt &amp; Steuer</h2>
+        <div class="g2">
+          <label class="f"><div class="lab">Grundgehalt</div><div class="inwrap"><input class="num" type="number" id="grund" step="50"><span class="suf">€</span></div></label>
+          <label class="f"><div class="lab">Intensivzulage</div><div class="inwrap"><input class="num" type="number" id="zulage" step="50"><span class="suf">€</span></div></label>
+        </div>
+        <label class="f"><div class="lab">Steuerklasse</div>
+          <select class="sel" id="kls">
+            <option value="1">I – ledig</option><option value="2">II – alleinerziehend</option>
+            <option value="3">III – verheiratet, höher</option><option value="4">IV – verheiratet, gleich</option>
+            <option value="5">V – verheiratet, geringer</option><option value="6">VI – Zweitjob</option>
+          </select><div class="hint" id="klsHint" style="color:var(--sv);display:none">Klasse V/VI: Näherungswert.</div>
+        </label>
+        <label class="f"><div class="lab">KV-Zusatzbeitrag</div><div class="inwrap"><input class="num" type="number" id="zusatz" step="0.1"><span class="suf">%</span></div><div class="hint">TK 2026: 2,69 %</div></label>
+        <div style="display:flex;gap:18px;margin-top:2px">
+          <button class="tog" id="togKirche"><span class="sw" id="swKirche"><span class="knob"></span></span><span class="tl">Kirchensteuer</span></button>
+          <button class="tog" id="togKinder"><span class="sw" id="swKinder"><span class="knob"></span></span><span class="tl">Kind(er)</span></button>
+        </div>
+      </section>
+
+      <section class="card" style="margin-top:16px">
+        <h2>Dienstplan</h2>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:6px">
+          <button class="btn" id="scanBtn">📷 Dienstplan scannen / hochladen</button>
+          <button class="btn sec" id="addBtn">+ Zeile</button>
+          <input type="file" id="fileIn" accept="image/*,application/pdf" style="display:none">
+        </div>
+        <p class="hint" style="margin:2px 0 0">Foto, Screenshot oder PDF – aus Galerie, Dateien oder Kamera.</p>
+        <p class="hint" id="scanState" style="min-height:14px;margin-top:4px"></p>
+        <div id="rows"></div>
+        <div id="emptyHint" class="hint" style="margin-top:8px">Noch keine Schichten. Scanne deinen Plan oder füge Zeilen manuell hinzu. Gelb markierte Zeilen (z. B. ZBV) prüfe bitte selbst.</div>
+      </section>
+
+      <!-- Einstellungen -->
+      <section class="card" style="margin-top:16px">
+        <div class="foldhead" id="setHead"><h2 style="margin:0">Einstellungen ▾</h2></div>
+        <div id="setBody" style="display:none;margin-top:12px">
+          <label class="f"><div class="lab">Scanner-Adresse (Apps-Script-Web-App-URL)</div>
+            <input class="num" type="text" id="proxyUrl" placeholder="https://script.google.com/macros/s/…/exec" style="font-size:12px"></label>
+          <div class="g2">
+            <label class="f"><div class="lab">km-Satz</div><div class="inwrap"><input class="num" type="number" id="kmSatz" step="0.05"><span class="suf">€</span></div></label>
+            <div style="display:flex;align-items:flex-end;padding-bottom:12px"><button class="tog" id="togSteuerfrei"><span class="sw on" id="swSteuerfrei"><span class="knob"></span></span><span class="tl">km steuerfrei</span></button></div>
+          </div>
+          <div class="lab" style="font-size:12px;color:var(--muted);margin-bottom:6px;font-weight:500">Versorgungen → km einfach (ab Wohnort)</div>
+          <p class="hint" style="margin:-2px 0 8px">Nummer · Nachname · Ort · km. „(km?)“ = noch eintragen (einmalig, Maps-geprüft). Neue Versorgung unten ergänzen – wird im Dropdown gespeichert.</p>
+          <div id="patList"></div>
+          <button class="btn ghost" id="addPat" style="margin-top:8px;font-size:13px;padding:8px 12px">+ Versorgung</button>
+        </div>
+      </section>
+    </div>
+
+    <!-- RECHTS: Ergebnis -->
+    <div id="erg"></div>
+  </div>
+
+  <p class="foot">Schätzung nach Tarif 2026 (§32a EStG), SV-Sätzen 2026, Vertrag §3 und §3b EStG. Grundlohn für Zuschläge nur aus dem Grundgehalt (auf Cent gerundet, 40-Std.-Woche = 173,33 Std./Monat). Bezahlte Zeit = Arb.-Zeit (Pause abgezogen, am Dienstende angenommen). Nur höchster Zuschlag, keine Summierung. Tagdienst (T) + „2h“: kein Nachtzuschlag (BaBella-Praxis). §3b Abs. 3: Nacht 0–4 Uhr zählt zum Vortag. Feiertage nach Baden-Württemberg; 24./31.12. ab 14 Uhr = 100 %. km-Geld: eine Fahrt je Tag und Ort. Fahrtkostenerstattung ist Aufwandsersatz, steuerfrei nur bei Auswärtstätigkeit. Validiert gegen Abrechnung 11/2026 (Rest 1,10 € = km-Rundung). Ersetzt keine Lohnabrechnung.</p>
+</div>
+
+<script>
+// ===================== Rechen-Engine (validiert 11/2026) =====================
+const STD=(40*52)/12, BBG_KV=5812.5, BBG_RV=8450;
+const eur=n=>new Intl.NumberFormat("de-DE",{style:"currency",currency:"EUR"}).format(n||0);
+const eur0=n=>new Intl.NumberFormat("de-DE",{style:"currency",currency:"EUR",maximumFractionDigits:0}).format(n||0);
+
+function easter(y){const a=y%19,b=Math.floor(y/100),c=y%100,d=Math.floor(b/4),e=b%4,
+  f=Math.floor((b+8)/25),g=Math.floor((b-f+1)/3),h=(19*a+b-d-g+15)%30,i=Math.floor(c/4),k=c%4,
+  l=(32+2*e+2*i-h-k)%7,m=Math.floor((a+11*h+22*l)/451),mo=Math.floor((h+l-7*m+114)/31),
+  da=((h+l-7*m+114)%31)+1;return new Date(Date.UTC(y,mo-1,da));}
+function addDays(d,n){const x=new Date(d);x.setUTCDate(x.getUTCDate()+n);return x;}
+function mmdd(d){return String(d.getUTCMonth()+1).padStart(2,'0')+'-'+String(d.getUTCDate()).padStart(2,'0');}
+const _hol={};
+function bwHol(y){const s=new Set(['01-01','01-06','05-01','10-03','11-01','12-25','12-26']);
+  const E=easter(y);for(const o of[-2,1,39,50,60]){s.add(mmdd(addDays(E,o)));}return s;}
+function isHoliday(d){const y=d.getUTCFullYear();if(!isFinite(y))return false;_hol[y]=_hol[y]||bwHol(y);return _hol[y].has(mmdd(d));}
+function isSunday(d){return d.getUTCDay()===0;}
+
+// entry: {date:'YYYY-MM-DD', typ:'F|S|T|N|ZBV|2h', beginn, ende, pauseMin}
+function entryZuschlag(e, grundlohnH){
+  const noNight = e.typ==='T' || e.typ==='2h';
+  const begin=+e.beginn, paidEnd=(+e.ende)-((+e.pauseMin||0)/60);
+  if(!(paidEnd>begin)) return {n25:0,n40:0,so:0,ft:0,eur:0};
+  const base=new Date(e.date+'T00:00:00Z');
+  if(isNaN(base.getTime())) return {n25:0,n40:0,so:0,ft:0,eur:0}; // ungültiges/leeres Datum → kein Zuschlag
+  const b={n25:0,n40:0,so:0,ft:0}; const step=0.25;
+  for(let t=begin;t<paidEnd-1e-9;t+=step){
+    const mid=t+step/2, clock=((mid%24)+24)%24, off=Math.floor(mid/24), day=addDays(base,off);
+    let sun=isSunday(day), hol=isHoliday(day);
+    if(clock<4 && off>=1){const p=addDays(day,-1); if(isSunday(p))sun=true; if(isHoliday(p))hol=true;}
+    const md=(day.getUTCMonth()+1)+'-'+day.getUTCDate();
+    if((md==='12-24'||md==='12-31') && clock>=14) hol=true;
+    let r=0; if(hol)r=100; else if(sun)r=50;
+    if(!noNight){let nr=0; if((clock>=20&&clock<24)||(clock>=4&&clock<6))nr=25; else if(clock<4)nr=40; if(nr>r)r=nr;}
+    if(r===100)b.ft+=step; else if(r===50)b.so+=step; else if(r===40)b.n40+=step; else if(r===25)b.n25+=step;
+  }
+  b.eur=(b.n25*0.25+b.n40*0.40+b.so*0.50+b.ft*1.00)*grundlohnH;
+  return b;
+}
+
+// ---- Steuer/SV 2026 ----
+function est2026(z){z=Math.floor(z);
+  if(z<=12348)return 0; if(z<=17799){const y=(z-12348)/10000;return(914.51*y+1400)*y;}
+  if(z<=69878){const w=(z-17799)/10000;return(181.19*w+2397)*w+1034.87;}
+  if(z<=277825)return 0.42*z-10637.32; return 0.45*z-19470.38;}
+function svRates(zu,kinder){return{KV:(14.6+zu)/2/100,PV:(kinder?1.8:2.4)/100,RV:0.093,AV:0.013};}
+function lohnsteuerJahr(j,kls,zu,kinder){const r=svRates(zu,kinder);
+  const vp=Math.min(j,BBG_RV*12)*r.RV+Math.min(j,BBG_KV*12)*(r.KV+r.PV);
+  let z=j-1230-36-vp; if(kls===2)z-=4260; z=Math.max(0,z);
+  if(kls===3)return 2*est2026(z/2); if(kls===5||kls===6)return est2026(z+12348)-est2026(12348); return est2026(z);}
+
+function rechne(st){
+  const grund=st.grund, zulage=st.zulage, rb=grund+zulage;
+  const gh=Math.round(grund/STD*100)/100;      // Grundlohn auf Cent, nur Grundgehalt
+  const cap=Math.min(gh,25);
+  // Zuschläge über alle Zeilen
+  let stf=0, svfrei=0; const det={n25:0,n40:0,so:0,ft:0};
+  for(const e of st.rows){ if(e.typ==='U'||e.typ==='X'||e.typ==='frei')continue;
+    const z=entryZuschlag(e,gh), zc=entryZuschlag(e,cap);
+    stf+=z.eur; svfrei+=zc.eur;
+    det.n25+=z.n25*0.25*gh; det.n40+=z.n40*0.40*gh; det.so+=z.so*0.50*gh; det.ft+=z.ft*1.00*gh;
+  }
+  const zPflichtig=Math.max(0,stf-svfrei);
+  // km: eine Fahrt je (Datum, Ort), km>0
+  const trips={}; for(const e of st.rows){ const nr=e.vnr||''; if((+e.km)>0 && nr){ trips[e.date+'|'+nr]=+e.km; } }
+  let fahrtGes=0; const perLoc={};
+  for(const k in trips){const km=trips[k]*2*st.kmSatz; fahrtGes+=km;
+    const nr=k.split('|')[1]; const lab=nr==='manuell'?'manuell':(nr+' · '+(versName(nr)||'?')); perLoc[lab]=(perLoc[lab]||0)+km;}
+  // SV/Steuer auf Regelbrutto
+  const r=svRates(st.zusatz,st.kinder), svSatz=r.KV+r.PV+r.RV+r.AV;
+  const svBasis=Math.min(rb,BBG_KV)*(r.KV+r.PV)+Math.min(rb,BBG_RV)*(r.RV+r.AV);
+  const svZ=zPflichtig*svSatz, sv=svBasis+svZ;
+  const lst=lohnsteuerJahr(rb*12,st.kls,st.zusatz,st.kinder)/12;
+  const kir=st.kirche?lst*0.09:0;
+  const soliFG=(st.kls===3?39900:19950)/12;
+  const soli=lst>soliFG?Math.min(lst*0.055,(lst-soliFG)*0.119):0;
+  const steuerGes=lst+kir+soli;
+  const nettoLohn=rb-sv-steuerGes+stf-svZ;
+  const fahrtNetto=st.steuerfrei?fahrtGes:0; // vereinfacht: steuerfrei voll, sonst 0-Anzeige (Hinweis)
+  return{rb,gh,stf,det,sv,svZ,zPflichtig,steuerGes,lst,soli,kir,nettoLohn,fahrtGes,fahrtNetto,perLoc,konto:nettoLohn+(st.steuerfrei?fahrtGes:0)};
+}
+
+// ===================== State =====================
+const LS='schichtnetto_v6';
+// Versorgungs-Roster (Nummer · Nachname · Ort · km einfach ab Wohnort Kolmbach).
+// km nur für verifizierte Orte gesetzt; Rest leer = "(km?)" → einmal eintragen.
+const defVers=[
+  {nr:'1',name:'Reutner-Weber',ort:'Oftersheim',km:''},
+  {nr:'2',name:'Brechenser',ort:'Lampertheim',km:''},
+  {nr:'3',name:'Stahl',ort:'Mannheim',km:''},
+  {nr:'4',name:'Lechleiter',ort:'Gernsheim',km:28},
+  {nr:'5',name:'Siebig',ort:'Ladenburg',km:''},
+  {nr:'6',name:'Normann',ort:'Heidelberg-Rohrbach',km:''},
+  {nr:'7',name:'Kling',ort:'Mannheim',km:''},
+  {nr:'8',name:'Winter',ort:'Mörlenbach',km:15},
+  {nr:'10',name:'Kuenzer',ort:'Heddesheim',km:''},
+  {nr:'11',name:'Funke',ort:'Darmstadt',km:''},
+  {nr:'12',name:'Huber',ort:'Schönau',km:''},
+  {nr:'13',name:'Wolf',ort:'Mannheim-Blumenau',km:''},
+  {nr:'14',name:'Schneider',ort:'Heidelberg',km:''},
+  {nr:'17',name:'Schuller',ort:'Heidelberg',km:''},
+  {nr:'18',name:'Doksan',ort:'Mannheim',km:''},
+  {nr:'19',name:'Machkar',ort:'Heidelberg',km:''},
+  {nr:'20',name:'Köth',ort:'Mannheim',km:''},
+  {nr:'21',name:'Markl',ort:'Weinheim',km:''},
+  {nr:'23',name:'Satar',ort:'Mannheim',km:''},
+];
+let st={grund:4200,zulage:300,kls:4,zusatz:2.69,kirche:false,kinder:false,
+  kmSatz:0.30,steuerfrei:true,proxyUrl:'',vers:JSON.parse(JSON.stringify(defVers)),rows:[]};
+try{const s=JSON.parse(localStorage.getItem(LS)||'null'); if(s)st=Object.assign(st,s);}catch(e){}
+function save(){try{localStorage.setItem(LS,JSON.stringify(st));}catch(e){}}
+
+const $=id=>document.getElementById(id);
+function toast(m){const t=document.createElement('div');t.className='toast';t.textContent=m;document.body.appendChild(t);setTimeout(()=>t.remove(),3200);}
+
+// ---- Zeilen-Render ----
+const TYPEN=['F','S','T','N','ZBV','2h'];
+function versSorted(){return st.vers.slice().sort((a,b)=>(+a.nr)-(+b.nr));}
+function versLabel(v){return v.nr+' · '+v.name;}
+function versObj(nr){return st.vers.find(x=>x.nr===nr);}
+function kmForVers(nr){const v=versObj(nr);return (v&&v.km!=='')?+v.km:'';}
+function versName(nr){const v=versObj(nr);return v?v.name:'';}
+function renderRows(){
+  const el=$('rows'); el.innerHTML='';
+  $('emptyHint').style.display=st.rows.length?'none':'block';
+  st.rows.forEach((e,i)=>{
+    const flag=e.flag;
+    const d=document.createElement('div'); d.className='drow'+(flag?' flag':'');
+    const opt=(arr,v)=>arr.map(o=>`<option ${o===v?'selected':''}>${o}</option>`).join('');
+    d.innerHTML=`${flag?`<div class="micro">⚠ ${flag}</div>`:''}
+      <input class="di-date" data-i="${i}" data-k="date" value="${e.date||''}" placeholder="TT.MM">
+      <select class="di-typ" data-i="${i}" data-k="typ">${opt(TYPEN,e.typ)}</select>
+      <input class="di-t" data-i="${i}" data-k="beginn" value="${e.beginn??''}" placeholder="Beg" title="Beginn (Std, z.B. 14)">
+      <input class="di-t" data-i="${i}" data-k="ende" value="${e.ende??''}" placeholder="Ende" title="Ende (Std, z.B. 22.5)">
+      <input class="di-p" data-i="${i}" data-k="pauseMin" value="${e.pauseMin??''}" placeholder="Pau" title="Pause (Minuten)">
+      <select class="di-loc" data-i="${i}" data-k="vnr"><option value="">— Versorgung —</option>${versSorted().map(v=>`<option value="${v.nr}" ${e.vnr===v.nr?'selected':''}>${versLabel(v)}${v.km===''?' (km?)':''}</option>`).join('')}<option value="manuell" ${e.vnr==='manuell'?'selected':''}>manuell</option></select>
+      <input class="di-km" data-i="${i}" data-k="km" value="${e.km??''}" placeholder="km" title="km einfach">
+      <button class="di-x" data-del="${i}">×</button>`;
+    el.appendChild(d);
+  });
+  el.querySelectorAll('input,select').forEach(x=>{
+    x.addEventListener('input',()=>{
+      const i=+x.dataset.i,k=x.dataset.k; let v=x.value;
+      if(k==='beginn'||k==='ende'||k==='km')v=v.replace(',','.');
+      st.rows[i][k]= (k==='date'||k==='typ'||k==='vnr')? v : (v===''?'':parseFloat(v));
+      if(k==='vnr'){
+        if(v && v!=='manuell'){const km=kmForVers(v); if(km!=='')st.rows[i].km=km;
+          st.rows[i].flag = kmForVers(v)===''?('km für Versorgung '+v+' fehlt – in Einstellungen eintragen'):'';}
+        else if(v==='manuell'){st.rows[i].flag='';}
+        e_recalc(); renderRows(); return;
+      }
+      e_recalc();
+    });
+  });
+  el.querySelectorAll('[data-del]').forEach(b=>b.addEventListener('click',()=>{st.rows.splice(+b.dataset.del,1);renderRows();e_recalc();}));
+}
+function e_recalc(){save();render();}
+
+// ---- Normalisierung eines Datums "11." / "11.11." -> YYYY-MM-DD (aktuelles Jahr/Monat Heuristik) ----
+function normDate(s){ if(!s)return s; s=(''+s).trim();
+  const m=s.match(/^(\d{4})-(\d{2})-(\d{2})$/); if(m)return s;
+  const now=new Date(); let dd,mm,yy=now.getFullYear();
+  let p=s.replace(/\.$/,'').split('.').map(x=>x.trim()).filter(x=>x!=='');
+  if(p.length===1){dd=+p[0];mm=now.getMonth()+1;} else if(p.length===2){dd=+p[0];mm=+p[1];}
+  else if(p.length===3){dd=+p[0];mm=+p[1];yy=+p[2]<100?2000+ +p[2]:+p[2];} else return s;
+  if(!dd||!mm)return s;
+  return yy+'-'+String(mm).padStart(2,'0')+'-'+String(dd).padStart(2,'0');
+}
+
+// ===================== Scan =====================
+$('scanBtn').addEventListener('click',()=>{
+  if(!st.proxyUrl){toast('Erst die Scanner-Adresse in den Einstellungen eintragen.');$('setBody').style.display='block';return;}
+  $('fileIn').click();
+});
+$('fileIn').addEventListener('change',async ev=>{
+  const file=ev.target.files[0]; if(!file)return; ev.target.value='';
+  $('scanState').textContent='Datei wird gelesen …';$('scanBtn').disabled=true;
+  try{
+    const b64=await new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result.split(',')[1]);r.onerror=rej;r.readAsDataURL(file);});
+    $('scanState').textContent='KI wertet den Plan aus … (kann 10–20 s dauern)';
+    const resp=await fetch(st.proxyUrl,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({image:b64,mime:file.type})});
+    const txt=await resp.text(); let data;
+    try{data=JSON.parse(txt);}catch(e){throw new Error('Unerwartete Antwort: '+txt.slice(0,120));}
+    if(data.error)throw new Error(data.error);
+    const rows=(data.rows||data.shifts||[]);
+    if(!rows.length)throw new Error('Keine Schichten erkannt. Foto schärfer/gerader versuchen.');
+    let added=0;
+    for(const r of rows){
+      const typ=(r.typ||r.shift||'').toUpperCase().replace('AG','').trim();
+      const t = TYPEN.includes(typ)?typ : (typ.startsWith('F')?'F':typ.startsWith('S')?'S':typ.startsWith('T')?'T':typ.startsWith('N')?'N':typ.includes('ZBV')?'ZBV':'ZBV');
+      // Versorgung: aus Code-Ziffer (F8 -> 8) oder Patient-Nachname
+      let vnr=''; const cm=(r.code||'').toString().match(/(\d+)/); if(cm)vnr=cm[1];
+      const pn=(r.patient||r.ort||'').toString().toLowerCase().trim();
+      if(!vnr && pn){const hit=st.vers.find(v=>pn.includes(v.name.toLowerCase()));if(hit)vnr=hit.nr;}
+      const vObj=vnr?versObj(vnr):null;
+      const km=(vObj&&vObj.km!=='')?+vObj.km:'';
+      let flag='';
+      if(t==='ZBV') flag='ZBV – Ort/km bitte prüfen';
+      else if(!vObj) flag='Versorgung '+(vnr||'?')+' unbekannt – bitte wählen';
+      else if(km==='') flag='km für Versorgung '+vnr+' fehlt';
+      st.rows.push({date:normDate(r.date||r.datum),typ:t,beginn:num(r.beginn??r.begin??r.start),ende:num(r.ende??r.end),
+        pauseMin:num(r.pauseMin??r.pause??0)||0, vnr:vObj?vnr:'', km, flag});
+      added++;
+    }
+    st.rows.sort((a,b)=>(''+a.date).localeCompare(''+b.date));
+    save();renderRows();render();
+    $('scanState').textContent='✓ '+added+' Schichten erkannt. Gelbe Zeilen bitte prüfen.';
+  }catch(err){$('scanState').textContent='⚠ '+err.message;}
+  finally{$('scanBtn').disabled=false;}
+});
+function num(v){ if(v==null)return ''; if(typeof v==='number')return v;
+  let s=(''+v).replace(',','.').match(/(\d+(\.\d+)?)/); if(!s)return '';
+  let n=parseFloat(s[1]);
+  // "14:30" -> 14.5
+  const hm=(''+v).match(/(\d{1,2}):(\d{2})/); if(hm)n=+hm[1]+(+hm[2])/60;
+  return n;
+}
+
+// ---- Buttons ----
+$('addBtn').addEventListener('click',()=>{st.rows.push({date:'',typ:'F',beginn:6,ende:14.5,pauseMin:30,vnr:'',km:'',flag:''});renderRows();render();save();});
+
+// ===================== Render Ergebnis =====================
+function render(){
+  const r=rechne(st);
+  const subs=[['Nacht 25 %',r.det.n25],['Nacht 40 % (0–4 Uhr)',r.det.n40],['Sonntag 50 %',r.det.so],['Feiertag 100 %',r.det.ft]]
+    .filter(x=>x[1]>0.005).map(x=>`<div class="sub"><span class="l">${x[0]}</span><span class="v">${eur(x[1])}</span></div>`).join('');
+  const kmRows=Object.keys(r.perLoc).map(l=>`<div class="sub"><span class="l">${l}</span><span class="v">${eur(r.perLoc[l])}</span></div>`).join('');
+  const t=r.nettoLohn+r.sv+r.steuerGes||1; const seg=v=>(v/t*100)+'%';
+  $('erg').innerHTML=`
+    <section class="card hero">
+      <div class="cap">Netto im Monat</div>
+      <div class="big">${eur(r.nettoLohn)}</div>
+      <div class="subtxt">aus ${eur0(r.rb+r.stf)} Gesamtbrutto · davon ${eur0(r.stf)} Zuschläge steuerfrei</div>
+      ${r.fahrtGes>0?`<div class="subtxt">+ ${eur(r.steuerfrei?r.fahrtGes:0)} km-Geld${st.steuerfrei?' (steuerfrei)':''} → <b style="color:#fff">${eur(r.konto)}</b> auf dem Konto</div>`:''}
+      <div class="bar"><div style="width:${seg(r.nettoLohn)};background:#0E7C6B"></div><div style="width:${seg(r.sv)};background:var(--sv)"></div><div style="width:${seg(r.steuerGes)};background:var(--steuer)"></div></div>
+      <div class="leg"><span><i class="dot" style="background:#0E7C6B"></i>Netto</span><span><i class="dot" style="background:var(--sv)"></i>Sozialabgaben</span><span><i class="dot" style="background:var(--steuer)"></i>Steuer</span></div>
+    </section>
+    <section class="card" style="margin-top:16px">
+      <h2>Aufschlüsselung Lohn</h2>
+      <div class="row s"><span class="l">Regelbrutto</span><span class="v">${eur(r.rb)}</span></div>
+      <div class="row"><span class="l">− Sozialabgaben</span><span class="v" style="color:var(--sv)">−${eur(r.sv)}</span></div>
+      <div class="row"><span class="l">− Lohnsteuer${st.kirche?' + Kirche':''}${r.soli>0?' + Soli':''}</span><span class="v" style="color:var(--steuer)">−${eur(r.steuerGes)}</span></div>
+      <div style="border-top:1px solid var(--line);margin:6px 0"></div>
+      <div class="row s"><span class="l">+ Steuerfreie Zuschläge</span><span class="v" style="color:var(--accent)">+${eur(r.stf)}</span></div>
+      <div style="padding-left:12px">${subs||'<div class="sub"><span class="l">keine Zuschlagsstunden</span><span class="v">—</span></div>'}</div>
+      <div style="border-top:2px solid var(--ink);margin:8px 0 2px"></div>
+      <div class="row s"><span class="l">= Netto (Lohn)</span><span class="v" style="color:var(--accent)">${eur(r.nettoLohn)}</span></div>
+      ${r.gh>25?`<div class="hint" style="color:var(--sv);margin-top:6px">Grundlohn ${eur(r.gh)}/h über 25 € → ${eur(r.svZ)} SV auf Zuschläge.</div>`:`<div class="hint" style="margin-top:6px">Grundlohn ${eur(r.gh)}/h – Zuschläge voll abgabenfrei.</div>`}
+    </section>
+    ${r.fahrtGes>0?`<section class="card" style="margin-top:16px;border-left:3px solid var(--fahrt)">
+      <h2>km-Geld (${st.steuerfrei?'steuerfrei':'steuerpflichtig'})</h2>${kmRows}
+      <div style="border-top:1px solid var(--line);margin:6px 0"></div>
+      <div class="row s"><span class="l">Erstattung gesamt</span><span class="v" style="color:var(--fahrt)">${eur(r.fahrtGes)}</span></div></section>`:''}
+    ${r.fahrtGes>0?`<section class="card" style="margin-top:16px;background:var(--posBg);border:1px solid #BFDDD5">
+      <div class="row s"><span class="l">Auf dem Konto gesamt</span><span class="v">${eur(r.konto)}</span></div>
+      <div class="hint">Netto-Lohn ${eur(r.nettoLohn)} + km-Geld ${eur(st.steuerfrei?r.fahrtGes:0)}.</div></section>`:''}`;
+}
+
+// ===================== Settings-UI =====================
+function renderPat(){const el=$('patList');el.innerHTML='';
+  versSorted().forEach((p)=>{const i=st.vers.indexOf(p);const d=document.createElement('div');d.className='drow';
+    d.innerHTML=`<input class="di-p" data-pi="${i}" data-pk="nr" value="${p.nr}" title="Nummer">
+      <input style="flex:1;min-width:90px" data-pi="${i}" data-pk="name" value="${p.name}" title="Nachname">
+      <input style="width:110px" data-pi="${i}" data-pk="ort" value="${p.ort||''}" title="Ort">
+      <input class="di-km" data-pi="${i}" data-pk="km" value="${p.km}" placeholder="km?" title="km einfach">
+      <button class="di-x" data-pdel="${i}">×</button>`;el.appendChild(d);});
+  el.querySelectorAll('input').forEach(x=>x.addEventListener('input',()=>{const i=+x.dataset.pi,k=x.dataset.pk;
+    st.vers[i][k]= k==='km'?(x.value===''?'':parseFloat(x.value.replace(',','.'))||0) : x.value; save();renderRows();render();}));
+  el.querySelectorAll('[data-pdel]').forEach(b=>b.addEventListener('click',()=>{st.vers.splice(+b.dataset.pdel,1);save();renderPat();renderRows();render();}));
+}
+$('addPat').addEventListener('click',()=>{st.vers.push({nr:'',name:'Neue Versorgung',ort:'',km:''});save();renderPat();});
+$('setHead').addEventListener('click',()=>{const b=$('setBody');b.style.display=b.style.display==='none'?'block':'none';});
+
+// ---- Felder binden ----
+function bindN(id,k){const el=$(id);el.value=st[k];el.addEventListener('input',()=>{st[k]=el.value===''?0:parseFloat((''+el.value).replace(',','.'));save();render();});}
+['grund','zulage','zusatz','kmSatz'].forEach(k=>bindN(k,k));
+$('proxyUrl').value=st.proxyUrl; $('proxyUrl').addEventListener('input',()=>{st.proxyUrl=$('proxyUrl').value.trim();save();});
+$('kls').value=st.kls; $('kls').addEventListener('change',()=>{st.kls=parseInt($('kls').value);$('klsHint').style.display=(st.kls===5||st.kls===6)?'block':'none';save();render();});
+function bindT(btn,sw,k){ $(sw).classList.toggle('on',st[k]); $(btn).addEventListener('click',()=>{st[k]=!st[k];$(sw).classList.toggle('on',st[k]);save();render();});}
+bindT('togKirche','swKirche','kirche'); bindT('togKinder','swKinder','kinder'); bindT('togSteuerfrei','swSteuerfrei','steuerfrei');
+
+// ---- Init ----
+renderPat(); renderRows(); render();
+
+// ---- PWA ----
+if("serviceWorker" in navigator){navigator.serviceWorker.register("sw.js").catch(()=>{});}
+let deferred=null;
+window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();deferred=e;});
+</script>
+</body>
+</html>

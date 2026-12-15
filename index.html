@@ -113,11 +113,12 @@
       <section class="card" style="margin-top:16px">
         <h2>Dienstplan</h2>
         <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:6px">
-          <button class="btn" id="scanBtn">📷 Dienstplan scannen</button>
+          <button class="btn" id="scanBtn">📷 Dienstplan scannen / hochladen</button>
           <button class="btn sec" id="addBtn">+ Zeile</button>
-          <input type="file" id="fileIn" accept="image/*" capture="environment" style="display:none">
+          <input type="file" id="fileIn" accept="image/*,application/pdf" style="display:none">
         </div>
-        <p class="hint" id="scanState" style="min-height:14px"></p>
+        <p class="hint" style="margin:2px 0 0">Foto, Screenshot oder PDF – aus Galerie, Dateien oder Kamera.</p>
+        <p class="hint" id="scanState" style="min-height:14px;margin-top:4px"></p>
         <div id="rows"></div>
         <div id="emptyHint" class="hint" style="margin-top:8px">Noch keine Schichten. Scanne deinen Plan oder füge Zeilen manuell hinzu. Gelb markierte Zeilen (z. B. ZBV) prüfe bitte selbst.</div>
       </section>
@@ -323,7 +324,7 @@ $('scanBtn').addEventListener('click',()=>{
 });
 $('fileIn').addEventListener('change',async ev=>{
   const file=ev.target.files[0]; if(!file)return; ev.target.value='';
-  $('scanState').textContent='Bild wird gelesen …';$('scanBtn').disabled=true;
+  $('scanState').textContent='Datei wird gelesen …';$('scanBtn').disabled=true;
   try{
     const b64=await new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result.split(',')[1]);r.onerror=rej;r.readAsDataURL(file);});
     $('scanState').textContent='KI wertet den Plan aus … (kann 10–20 s dauern)';
