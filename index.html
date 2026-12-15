@@ -51,12 +51,17 @@
   .sw.on .knob{left:18px}
   .tog .tl{font-size:13px;color:var(--ink);text-align:left}
   /* Zeilen */
-  .drow{border-top:1px solid var(--line);padding:9px 0;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
-  .drow.flag{background:var(--warnBg);border-radius:8px;padding:9px 8px;border-top:1px solid #EAD6B4}
+  .drow{border-top:1px solid var(--line);padding:10px 0;display:block}
+  .drow.flag{background:var(--warnBg);border-radius:8px;padding:10px 8px;border-top:1px solid #EAD6B4}
   .drow input,.drow select{font-family:'JetBrains Mono',monospace;font-size:13px;padding:6px 7px;border:1px solid var(--line);border-radius:7px;outline:none;background:#fff;color:var(--ink)}
   .drow input:focus,.drow select:focus{border-color:var(--accent)}
-  .di-date{width:58px}.di-typ{width:62px;font-family:'Spline Sans',sans-serif}.di-t{width:52px}.di-p{width:46px}
-  .di-loc{width:146px;font-family:'Spline Sans',sans-serif}.di-km{width:50px}
+  .drow-line{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:6px}
+  .drow-line:first-child{margin-top:0}
+  .wd{font-size:12px;font-weight:600;color:var(--muted);min-width:22px;text-align:center}
+  .di-date{width:64px;text-align:center}.di-time{width:112px;text-align:center}
+  .di-typ{width:64px;font-family:'Spline Sans',sans-serif}
+  .di-loc{width:160px;font-family:'Spline Sans',sans-serif}.di-km{width:48px;text-align:center}
+  .kmunit{font-size:11px;color:var(--faint);margin-left:-2px}
   .di-x{margin-left:auto;background:none;border:none;color:var(--steuer);font-size:17px;cursor:pointer;padding:2px 6px}
   .micro{font-size:9.5px;color:var(--faint);width:100%;margin:-2px 0 2px}
   .row{display:flex;justify-content:space-between;align-items:baseline;padding:7px 0}
@@ -270,37 +275,54 @@ function versLabel(v){return v.nr+' · '+v.name;}
 function versObj(nr){return st.vers.find(x=>x.nr===nr);}
 function kmForVers(nr){const v=versObj(nr);return (v&&v.km!=='')?+v.km:'';}
 function versName(nr){const v=versObj(nr);return v?v.name:'';}
+// Anzeige-Helfer
+function toHM(x){if(x===''||x==null||isNaN(x))return '';let h=Math.floor(x),m=Math.round((x-h)*60);if(m===60){h++;m=0;}return String(h).padStart(2,'0')+':'+String(m).padStart(2,'0');}
+function fromHM(s){s=(''+s).trim();const hm=s.match(/^(\d{1,2}):(\d{2})$/);if(hm)return +hm[1]+(+hm[2])/60;const n=parseFloat(s.replace(',','.'));return isNaN(n)?'':n;}
+function ddmm(iso){const m=(''+iso).match(/^(\d{4})-(\d{2})-(\d{2})$/);return m?m[3]+'.'+m[2]+'.':(iso||'');}
+const WD=['So','Mo','Di','Mi','Do','Fr','Sa'];
+function wdShort(iso){const d=new Date(iso+'T00:00:00Z');return isNaN(d.getTime())?'':WD[d.getUTCDay()];}
+
 function renderRows(){
   const el=$('rows'); el.innerHTML='';
   $('emptyHint').style.display=st.rows.length?'none':'block';
   st.rows.forEach((e,i)=>{
     const flag=e.flag;
     const d=document.createElement('div'); d.className='drow'+(flag?' flag':'');
-    const opt=(arr,v)=>arr.map(o=>`<option ${o===v?'selected':''}>${o}</option>`).join('');
+    const timeStr=(e.beginn!==''&&e.beginn!=null&&e.ende!==''&&e.ende!=null)?(toHM(e.beginn)+'-'+toHM(e.ende)):'';
+    const versOpts=versSorted().map(v=>`<option value="${v.nr}" ${e.vnr===v.nr?'selected':''}>${versLabel(v)}${v.km===''?' (km?)':''}</option>`).join('');
     d.innerHTML=`${flag?`<div class="micro">⚠ ${flag}</div>`:''}
-      <input class="di-date" data-i="${i}" data-k="date" value="${e.date||''}" placeholder="TT.MM">
-      <select class="di-typ" data-i="${i}" data-k="typ">${opt(TYPEN,e.typ)}</select>
-      <input class="di-t" data-i="${i}" data-k="beginn" value="${e.beginn??''}" placeholder="Beg" title="Beginn (Std, z.B. 14)">
-      <input class="di-t" data-i="${i}" data-k="ende" value="${e.ende??''}" placeholder="Ende" title="Ende (Std, z.B. 22.5)">
-      <input class="di-p" data-i="${i}" data-k="pauseMin" value="${e.pauseMin??''}" placeholder="Pau" title="Pause (Minuten)">
-      <select class="di-loc" data-i="${i}" data-k="vnr"><option value="">— Versorgung —</option>${versSorted().map(v=>`<option value="${v.nr}" ${e.vnr===v.nr?'selected':''}>${versLabel(v)}${v.km===''?' (km?)':''}</option>`).join('')}<option value="manuell" ${e.vnr==='manuell'?'selected':''}>manuell</option></select>
-      <input class="di-km" data-i="${i}" data-k="km" value="${e.km??''}" placeholder="km" title="km einfach">
-      <button class="di-x" data-del="${i}">×</button>`;
+      <div class="drow-line">
+        <span class="wd">${wdShort(e.date)}</span>
+        <input class="di-date" data-i="${i}" data-k="date" value="${ddmm(e.date)}" placeholder="TT.MM." inputmode="numeric">
+        <input class="di-time" data-i="${i}" data-k="time" value="${timeStr}" placeholder="06:00-14:30">
+        <select class="di-typ" data-i="${i}" data-k="typ">${TYPEN.map(o=>`<option ${o===e.typ?'selected':''}>${o}</option>`).join('')}</select>
+      </div>
+      <div class="drow-line">
+        <select class="di-loc" data-i="${i}" data-k="vnr"><option value="">— Versorgung —</option>${versOpts}<option value="manuell" ${e.vnr==='manuell'?'selected':''}>manuell</option></select>
+        <input class="di-km" data-i="${i}" data-k="km" value="${e.km??''}" placeholder="?" title="km einfach">
+        <span class="kmunit">km</span>
+        <button class="di-x" data-del="${i}">×</button>`+`</div>`;
     el.appendChild(d);
   });
-  el.querySelectorAll('input,select').forEach(x=>{
-    x.addEventListener('input',()=>{
-      const i=+x.dataset.i,k=x.dataset.k; let v=x.value;
-      if(k==='beginn'||k==='ende'||k==='km')v=v.replace(',','.');
-      st.rows[i][k]= (k==='date'||k==='typ'||k==='vnr')? v : (v===''?'':parseFloat(v));
-      if(k==='vnr'){
+  // Selects + Datum/Zeit committen bei Änderung (change), km live (input)
+  el.querySelectorAll('select,input').forEach(x=>{
+    const k=x.dataset.k, i=+x.dataset.i;
+    const commit=()=>{
+      let v=x.value;
+      if(k==='typ'){st.rows[i].typ=v; e_recalc(); return;}
+      if(k==='date'){st.rows[i].date=normDate(v); e_recalc(); renderRows(); return;}
+      if(k==='time'){v=(''+v).replace('–','-'); const idx=v.indexOf('-');
+        const a=idx>=0?v.slice(0,idx):v, b=idx>=0?v.slice(idx+1):'';
+        st.rows[i].beginn=fromHM(a); st.rows[i].ende=fromHM(b); e_recalc(); renderRows(); return;}
+      if(k==='vnr'){st.rows[i].vnr=v;
         if(v && v!=='manuell'){const km=kmForVers(v); if(km!=='')st.rows[i].km=km;
-          st.rows[i].flag = kmForVers(v)===''?('km für Versorgung '+v+' fehlt – in Einstellungen eintragen'):'';}
-        else if(v==='manuell'){st.rows[i].flag='';}
-        e_recalc(); renderRows(); return;
-      }
-      e_recalc();
-    });
+          st.rows[i].flag=kmForVers(v)===''?('km für Versorgung '+v+' fehlt – in Einstellungen eintragen'):'';}
+        else if(v==='manuell')st.rows[i].flag='';
+        e_recalc(); renderRows(); return;}
+    };
+    if(x.tagName==='SELECT'){x.addEventListener('change',commit);}
+    else if(k==='km'){x.addEventListener('input',()=>{st.rows[i].km=x.value===''?'':parseFloat((''+x.value).replace(',','.')); e_recalc();});}
+    else {x.addEventListener('change',commit);} // date, time
   });
   el.querySelectorAll('[data-del]').forEach(b=>b.addEventListener('click',()=>{st.rows.splice(+b.dataset.del,1);renderRows();e_recalc();}));
 }
