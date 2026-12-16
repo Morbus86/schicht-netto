@@ -1,59 +1,59 @@
-# Dienstplan-Scanner einrichten (einmalig)
+# Dienstplan-Scanner einrichten (Claude)
 
-Der Scanner schickt dein Dienstplan-Foto an Google Gemini und bekommt die
-Schichten zurück. Damit dein API-Schlüssel **geheim** bleibt, läuft das über
-ein kleines Google Apps Script (den „Proxy"). Drei Schritte, ca. 10 Minuten.
+Der Scanner schickt dein Dienstplan-Foto an **Claude (Anthropic API)** und bekommt
+die Schichten zurück. Der Schlüssel bleibt im Apps Script geheim – nie im Browser.
 
 ---
 
-## Schritt 1 — Gemini-Schlüssel holen (kostenlos)
+## 1 — Anthropic-API-Schlüssel
 
-1. Öffne **https://aistudio.google.com/apikey** (mit deinem Google-Konto).
-2. **„Create API key"** → Schlüssel kopieren (beginnt mit `AIza…`).
-   - Das kostenlose Kontingent reicht für ein paar Scans pro Monat locker.
+Du hast bereits einen (in deiner Kalender-App eingebunden) – den kannst du
+wiederverwenden. Falls du einen neuen brauchst: **console.anthropic.com → API Keys
+→ Create Key**. Er beginnt mit `sk-ant-…`.
 
-## Schritt 2 — Apps Script anlegen & deployen
+> Hinweis: Das ist ein **API-Schlüssel mit Guthaben**, getrennt von deinem
+> claude.ai-Pro-Abo. Kosten pro Scan: Bruchteile eines Cents.
 
-1. Öffne **https://script.google.com** → **Neues Projekt**.
-2. Lösche den Beispielcode, füge den kompletten Inhalt von **`code.gs`** ein. Speichern (💾).
-3. Schlüssel hinterlegen: Zahnrad **Projekteinstellungen** (links) →
-   runter zu **Skripteigenschaften** → **Eigenschaft hinzufügen**:
-   - Name: `GEMINI_KEY`
-   - Wert: dein kopierter Schlüssel aus Schritt 1 → **Speichern**.
-4. Oben rechts **Bereitstellen → Neue Bereitstellung**.
-   - Typ (Zahnrad): **Web-App**.
-   - Beschreibung: egal.
-   - **Ausführen als: Ich**.
-   - **Zugriff: Jeder** (nötig, damit die App ihn erreichen kann).
-   - **Bereitstellen**. Beim ersten Mal musst du den Zugriff **autorisieren**
-     (dein eigenes Konto → „Erweitert" → „zu … fortfahren" → zulassen).
-5. Kopiere die **Web-App-URL** (endet auf **`/exec`**).
+## 2 — Schlüssel ins Apps Script
 
-## Schritt 3 — URL in die App eintragen
+1. Apps-Script-Projekt → Zahnrad **Projekteinstellungen** → **Skripteigenschaften**.
+2. **Skripteigenschaft hinzufügen**:
+   - Name: `ANTHROPIC_KEY` · Wert: dein `sk-ant-…`-Schlüssel
+   - (optional) Name: `ANTHROPIC_MODEL` · Wert: `claude-sonnet-5-5`
+     (schneller/günstiger: `claude-haiku-5-5`; genauer: `claude-opus-5-5`)
+3. **Skripteigenschaften speichern**. (Modell/Schlüssel werden live gelesen –
+   bei reinen Eigenschafts-Änderungen kein Redeploy nötig.)
 
-1. App öffnen → **Einstellungen** → Feld **„Scanner-Adresse"** → URL einfügen.
-2. Fertig. Jetzt **„Dienstplan scannen"** → Foto/Screenshot wählen → die
-   erkannten Schichten erscheinen als Zeilen.
+## 3 — Code bereitstellen
+
+Weil der Code sich geändert hat (Gemini → Claude), ist **ein** Deploy nötig:
+
+1. Neue `code.gs` komplett in den Editor einfügen → **💾 speichern**.
+2. **Bereitstellen → NEUE Bereitstellung** → Typ **Web-App** →
+   **Ausführen als: Ich** · **Zugriff: Jeder** → **Bereitstellen**.
+   (Beim ersten Mal ggf. Zugriff autorisieren.)
+3. Die **neue `/exec`-URL** kopieren → in der App unter **Einstellungen →
+   Scanner-Adresse** eintragen (alte ersetzen).
+
+**Verify:** Öffne die `/exec`-URL im Browser. Es muss
+`{"ok":true,"backend":"claude","model":"claude-sonnet-5-5",…}` erscheinen –
+dann läuft der neue Code.
 
 ---
 
 ## Nutzung
 
-- **Gelbe Zeilen** (ZBV, unbekannte Versorgung, fehlende km) immer selbst prüfen.
-- km pro Versorgung einmalig in den Einstellungen eintragen (Maps-geprüft),
-  dann werden sie automatisch angewandt.
-- Alles ist manuell überschreibbar.
+1. In der App oben **Plan-Monat** (und Jahr) einstellen – die KI liest nur den
+   Tag, den Monat gibst du vor (steht nicht im Screenshot).
+2. **Dienstplan scannen / hochladen** → Foto, Screenshot oder PDF.
+3. **Gelbe Zeilen** prüfen (ZBV, unbekannte Versorgung, Wochentag-Hinweis).
+   Datum, Zeit, Dienstart und Versorgung sind je Zeile änderbar.
 
 ## Wenn etwas klemmt
 
-- **„GEMINI_KEY fehlt"** → Schritt 2.3 nachholen.
-- **„Gemini-Fehler 404 / model not found"** → in `code.gs` oben
-  `var MODEL = 'gemini-2.0-flash';` auf `'gemini-1.5-flash'` ändern, neu
-  bereitstellen (Bereitstellen → Bereitstellungen verwalten → Bearbeiten →
-  neue Version).
-- **Scan lädt ewig / „Unerwartete Antwort"** → meist ein Zugriffsproblem:
-  prüfe, dass die Bereitstellung auf **Zugriff: Jeder** steht. Nach jeder
-  Code-Änderung musst du eine **neue Version** bereitstellen (die `/exec`-URL
-  bleibt dabei gleich).
-- **Nach Code-Änderung keine Wirkung** → immer „Neue Bereitstellung" bzw.
-  bestehende Bereitstellung als neue Version speichern.
+- **„ANTHROPIC_KEY fehlt"** → Schritt 2.
+- **„Claude-Fehler 401/403"** → Schlüssel falsch/ohne Guthaben.
+- **„Claude-Fehler 404 model…"** → `ANTHROPIC_MODEL` auf einen gültigen Namen
+  setzen (z. B. `claude-haiku-5-5`) – live, ohne Redeploy.
+- **Verify zeigt noch alten Stand** → neue Bereitstellung nicht durchgelaufen;
+  Schritt 3 wiederholen (immer „Neue Bereitstellung").

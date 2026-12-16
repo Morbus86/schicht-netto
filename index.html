@@ -117,6 +117,11 @@
 
       <section class="card" style="margin-top:16px">
         <h2>Dienstplan</h2>
+        <div style="display:flex;gap:8px;align-items:center;margin-bottom:10px;flex-wrap:wrap">
+          <span style="font-size:12px;color:var(--muted);font-weight:600">Plan-Monat:</span>
+          <select class="sel" id="scanMonth" style="width:auto;padding:8px 10px;font-size:13px"></select>
+          <input class="num" type="number" id="scanYear" style="width:84px;padding:8px 10px;font-size:14px">
+        </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:6px">
           <button class="btn" id="scanBtn">📷 Dienstplan scannen / hochladen</button>
           <button class="btn sec" id="addBtn">+ Zeile</button>
@@ -261,7 +266,8 @@ const defVers=[
   {nr:'23',name:'Satar',ort:'Mannheim',km:''},
 ];
 let st={grund:4200,zulage:300,kls:4,zusatz:2.69,kirche:false,kinder:false,
-  kmSatz:0.30,steuerfrei:true,proxyUrl:'',vers:JSON.parse(JSON.stringify(defVers)),rows:[]};
+  kmSatz:0.30,steuerfrei:true,proxyUrl:'',vers:JSON.parse(JSON.stringify(defVers)),rows:[],
+  scanMonth:(new Date().getMonth()+1),scanYear:(new Date().getFullYear())};
 try{const s=JSON.parse(localStorage.getItem(LS)||'null'); if(s)st=Object.assign(st,s);}catch(e){}
 function save(){try{localStorage.setItem(LS,JSON.stringify(st));}catch(e){}}
 
@@ -366,11 +372,19 @@ $('fileIn').addEventListener('change',async ev=>{
       if(!vnr && pn){const hit=st.vers.find(v=>pn.includes(v.name.toLowerCase()));if(hit)vnr=hit.nr;}
       const vObj=vnr?versObj(vnr):null;
       const km=(vObj&&vObj.km!=='')?+vObj.km:'';
-      let flag='';
-      if(t==='ZBV') flag='ZBV – Ort/km bitte prüfen';
-      else if(!vObj) flag='Versorgung '+(vnr||'?')+' unbekannt – bitte wählen';
-      else if(km==='') flag='km für Versorgung '+vnr+' fehlt';
-      st.rows.push({date:normDate(r.date||r.datum),typ:t,beginn:num(r.beginn??r.begin??r.start),ende:num(r.ende??r.end),
+      // Datum: aus gewähltem Plan-Monat/Jahr + Tag (KI liefert nur den Tag)
+      let day=r.day!=null?parseInt(r.day):NaN;
+      if(isNaN(day)){const dm=(''+(r.date||r.datum||'')).match(/\d{1,2}/); if(dm)day=parseInt(dm[0]);}
+      let iso=(day>=1&&day<=31)?(st.scanYear+'-'+String(st.scanMonth).padStart(2,'0')+'-'+String(day).padStart(2,'0')):normDate(r.date||r.datum);
+      // Wochentag-Gegenprobe gegen den Plan
+      let wdFlag='';
+      if(r.weekday && iso){const exp=wdShort(iso); if(exp && exp.toLowerCase()!==(''+r.weekday).slice(0,2).toLowerCase()) wdFlag='Wochentag prüfen (Plan: '+r.weekday+', App: '+exp+')';}
+      let base='';
+      if(t==='ZBV') base='ZBV – Ort/km bitte prüfen';
+      else if(!vObj) base='Versorgung '+(vnr||'?')+' unbekannt – bitte wählen';
+      else if(km==='') base='km für Versorgung '+vnr+' fehlt';
+      const flag=[base,wdFlag].filter(Boolean).join(' · ');
+      st.rows.push({date:iso,typ:t,beginn:num(r.beginn??r.begin??r.start),ende:num(r.ende??r.end),
         pauseMin:num(r.pauseMin??r.pause??0)||0, vnr:vObj?vnr:'', km, flag});
       added++;
     }
@@ -447,6 +461,10 @@ $('setHead').addEventListener('click',()=>{const b=$('setBody');b.style.display=
 function bindN(id,k){const el=$(id);el.value=st[k];el.addEventListener('input',()=>{st[k]=el.value===''?0:parseFloat((''+el.value).replace(',','.'));save();render();});}
 ['grund','zulage','zusatz','kmSatz'].forEach(k=>bindN(k,k));
 $('proxyUrl').value=st.proxyUrl; $('proxyUrl').addEventListener('input',()=>{st.proxyUrl=$('proxyUrl').value.trim();save();});
+const MON=['Januar','Februar','März','April','Mai','Juni','Juli','August','September','Oktober','November','Dezember'];
+$('scanMonth').innerHTML=MON.map((m,idx)=>`<option value="${idx+1}" ${st.scanMonth===idx+1?'selected':''}>${m}</option>`).join('');
+$('scanMonth').addEventListener('change',()=>{st.scanMonth=parseInt($('scanMonth').value);save();});
+$('scanYear').value=st.scanYear; $('scanYear').addEventListener('input',()=>{st.scanYear=parseInt($('scanYear').value)||st.scanYear;save();});
 $('kls').value=st.kls; $('kls').addEventListener('change',()=>{st.kls=parseInt($('kls').value);$('klsHint').style.display=(st.kls===5||st.kls===6)?'block':'none';save();render();});
 function bindT(btn,sw,k){ $(sw).classList.toggle('on',st[k]); $(btn).addEventListener('click',()=>{st[k]=!st[k];$(sw).classList.toggle('on',st[k]);save();render();});}
 bindT('togKirche','swKirche','kirche'); bindT('togKinder','swKinder','kinder'); bindT('togSteuerfrei','swSteuerfrei','steuerfrei');
