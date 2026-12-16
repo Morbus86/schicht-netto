@@ -364,8 +364,11 @@ $('fileIn').addEventListener('change',async ev=>{
     if(!rows.length)throw new Error('Keine Schichten erkannt. Foto schärfer/gerader versuchen.');
     let added=0;
     for(const r of rows){
-      const typ=(r.typ||r.shift||'').toUpperCase().replace('AG','').trim();
-      const t = TYPEN.includes(typ)?typ : (typ.startsWith('F')?'F':typ.startsWith('S')?'S':typ.startsWith('T')?'T':typ.startsWith('N')?'N':typ.includes('ZBV')?'ZBV':'ZBV');
+      const raw=(r.typ||r.shift||'').toString().trim();
+      let t;
+      if(/2\s*h/i.test(raw)) t='2h';                       // "2h bei 12 Stunden" -> kein Nachtzuschlag
+      else { const u=raw.toUpperCase();
+        t = u.startsWith('F')?'F':u.startsWith('S')?'S':u.startsWith('T')?'T':u.startsWith('N')?'N':u.includes('ZBV')?'ZBV':'ZBV'; }
       // Versorgung: aus Code-Ziffer (F8 -> 8) oder Patient-Nachname
       let vnr=''; const cm=(r.code||'').toString().match(/(\d+)/); if(cm)vnr=cm[1];
       const pn=(r.patient||r.ort||'').toString().toLowerCase().trim();
